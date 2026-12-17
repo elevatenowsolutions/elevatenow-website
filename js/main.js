@@ -137,88 +137,38 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* =========================================================
-     7. FORM SUBMISSION (CLIENT)
+     7. FORMS
+     No server is connected, so open a prefilled email instead.
      ========================================================= */
-  const leadForm = document.getElementById('leadForm');
-  if (leadForm) {
-    leadForm.addEventListener('submit', (e) => {
+  const emailForm = (id, subject, note) => {
+    const form = document.getElementById(id);
+    if (!form) return;
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const btn = leadForm.querySelector('.btn-send');
-      const status = leadForm.querySelector('.form-status');
-
-      if (!leadForm.checkValidity()) {
-        leadForm.reportValidity();
+      if (!form.checkValidity()) {
+        form.reportValidity();
         return;
       }
-
-      const originalBtnHTML = btn.innerHTML;
-      btn.innerHTML = 'Sending...';
-      btn.disabled = true;
-      if (status) status.textContent = '';
-
-      setTimeout(() => {
-        if (status) {
-          status.textContent = "Thank you! We'll be in touch within 1 business day.";
-          status.style.color = 'var(--brand)';
-        }
-        leadForm.reset();
-        btn.innerHTML = originalBtnHTML;
-        btn.disabled = false;
-      }, 1200);
-    });
-  }
-
-  /* =========================================================
-     8. FORM SUBMISSION (JOBSEEKER)
-     ========================================================= */
-  const careersForm = document.getElementById('careersForm');
-  const uploadZone = document.getElementById('uploadZone');
-  const fileInput = document.getElementById('resume');
-  const fileNameDisplay = document.getElementById('fileName');
-
-  if (careersForm) {
-    if (uploadZone && fileInput) {
-      uploadZone.addEventListener('click', () => fileInput.click());
-
-      fileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (file) {
-          fileNameDisplay.textContent = `Selected: ${file.name}`;
-          uploadZone.style.borderColor = 'var(--brand)';
-          uploadZone.style.background = 'rgba(79,70,229,0.04)';
-        }
-      });
-    }
-
-    careersForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const btn = careersForm.querySelector('.btn-send');
-      const status = careersForm.querySelector('.form-status');
-
-      if (!careersForm.checkValidity()) {
-        careersForm.reportValidity();
-        return;
+      const d = new FormData(form);
+      const body = [
+        `Name: ${d.get('firstName')} ${d.get('lastName')}`,
+        `Email: ${d.get('email')}`,
+        `Phone: ${d.get('phone') || ''}`,
+        d.has('company') ? `Company: ${d.get('company')}` : null,
+        '',
+        d.get('message')
+      ].filter(line => line !== null).join('\n');
+      window.location.href = `mailto:info@elevatenow.solutions?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const status = form.querySelector('.form-status');
+      if (status) {
+        status.textContent = note;
+        status.style.color = 'var(--brand)';
       }
-
-      const originalBtnHTML = btn.innerHTML;
-      btn.innerHTML = 'Submitting...';
-      btn.disabled = true;
-      if (status) status.textContent = '';
-
-      setTimeout(() => {
-        if (status) {
-          status.textContent = "Application received! We'll review your profile and contact you if there's a fit.";
-          status.style.color = 'var(--brand)';
-        }
-        careersForm.reset();
-        if (fileNameDisplay) fileNameDisplay.textContent = '';
-        if (uploadZone) {
-          uploadZone.style.borderColor = '';
-          uploadZone.style.background = '';
-        }
-        btn.innerHTML = originalBtnHTML;
-        btn.disabled = false;
-      }, 1500);
     });
-  }
+  };
+
+  emailForm('leadForm', 'Website enquiry',
+    'Nothing is sent yet. Press Send in the email that opens. No email app? Write to info@elevatenow.solutions.');
+  emailForm('careersForm', 'Job application',
+    'Nothing is sent yet. Attach your resume to the email that opens, then press Send. No email app? Write to info@elevatenow.solutions.');
 });
